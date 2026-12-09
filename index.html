@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Poetry Game</title>
+</head>
+
+<body>
+
+    <h1>Poetry Game</h1>
+
+    <p>Create a poem about an impossible memory.</p>
+    <p id="challenge-status"></p>
+    <h2>Your poem</h2>
+    <div id="poem"></div>
+    <button id="new-line">New line</button>
+    <button id="remove-last">Remove last</button>
+    <button id="reset">Reset</button>
+    <button id="finish" disabled>Finish poem</button>
+    <h2>Available words</h2>
+
+    <div id="word-bank"></div>
+
+
+
+    <script>
+        const words = [
+            "I", "you", "the", "a", "my",
+            "was", "and", "without", "beneath",
+            "moon", "glass", "silence", "winter", "dream",
+            "ocean", "shadow", "forgot", "empty", "blue", "never"
+        ];
+
+        const wordBank = document.querySelector("#word-bank");
+
+        const buttons = words.map(word => {
+            const button = document.createElement("button");
+            button.textContent = word;
+            wordBank.appendChild(button);
+            return button;
+        }); 
+        const poem = document.getElementById("poem");
+
+        let draggedTile = null;
+        const requiredWords = ["moon", "glass", "silence"];
+        const challengeStatus = document.getElementById("challenge-status");
+        const finishButton = document.getElementById("finish");
+
+
+        function getChallengeScore() {
+            const selectedWords = Array.from(
+                poem.querySelectorAll("button"),
+                tile => tile.textContent
+            );
+
+            return requiredWords.filter(
+                word => selectedWords.includes(word)
+            ).length;
+        }
+
+        function updateChallenge() {
+            const score = getChallengeScore();
+
+            finishButton.disabled = !poem.querySelector("button");
+
+            challengeStatus.textContent =
+                "Required words: " + requiredWords.join(", ") +
+                " (" + score + "/" + requiredWords.length + ")";
+        }
+
+        buttons.forEach(button => {
+            button.addEventListener("click", () => {
+
+                const tile = document.createElement("button");
+
+                tile.textContent = button.textContent;
+                tile.draggable = true;
+                tile.style.cursor = "grab";
+
+                poem.appendChild(tile);
+                button.disabled = true;
+                updateChallenge();
+                // Return the word to the word bank
+                tile.addEventListener("click", () => {
+                    tile.remove();
+                    button.disabled = false;
+                    updateChallenge();
+                });
+
+                // Start dragging
+                tile.addEventListener("dragstart", event => {
+                    draggedTile = tile;
+                    event.dataTransfer.setData("text/plain", tile.textContent);
+                    tile.style.opacity = "0.4";
+                });
+
+                // Allow another tile to be dropped here
+                tile.addEventListener("dragover", event => {
+                    event.preventDefault();
+                });
+
+                // Reorder the words
+                tile.addEventListener("drop", event => {
+                    event.preventDefault();
+
+                    if (draggedTile && draggedTile !== tile) {
+                        const rect = tile.getBoundingClientRect();
+                        const middle = rect.left + rect.width / 2;
+
+                        if (event.clientX < middle) {
+                            poem.insertBefore(draggedTile, tile);
+                        } else {
+                            poem.insertBefore(draggedTile, tile.nextSibling);
+                        }
+                    }
+                });
+
+                // Finish dragging
+                tile.addEventListener("dragend", () => {
+                    tile.style.opacity = "1";
+                    draggedTile = null;
+                });
+
+            });
+        });
+        document.getElementById("new-line").addEventListener("click", () => {
+            poem.appendChild(document.createElement("br"));
+        });
+
+        document.getElementById("remove-last").addEventListener("click", () => {
+            const last = poem.lastElementChild;
+
+            if (!last) return;
+
+            if (last.tagName === "BUTTON") {
+                last.click();
+            } else {
+                last.remove();
+            }
+        });
+
+        document.getElementById("reset").addEventListener("click", () => {
+            poem.replaceChildren();
+
+            buttons.forEach(button => {
+                button.disabled = false;
+            });
+
+
+            updateChallenge();
+        });
+
+        finishButton.addEventListener("click", () => {
+            challengeStatus.textContent =
+                "Challenge complete! Score: " +
+                getChallengeScore() + "/" + requiredWords.length;
+
+            finishButton.disabled = true;
+        });
+
+        updateChallenge();
+
+
+    </script>
+
+
+
+</body>
+
+</html>
